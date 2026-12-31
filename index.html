@@ -132,6 +132,32 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
 /* PHRASE CARDS */
 .phrase-list { display: flex; flex-direction: column; gap: 7px; }
 .phrase-card { border-radius: var(--radius); border: 0.5px solid var(--border); background: var(--surface); padding: 12px 14px; cursor: pointer; transition: background .2s, border-color .2s; }
+.phrase-word-fr { display: none; font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.fr-mode .phrase-word-fr { display: block; }
+.fr-mode .phrase-card .phrase-word { display: none; }
+.fr-mode .phrase-card.step1 .phrase-word, .fr-mode .phrase-card.step2 .phrase-word { display: block; }
+.fr-mode .phrase-card .reveal-sound-btn { display: none; }
+.fr-mode .phrase-card.step1 .reveal-sound-btn { display: inline-block; }
+.fr-mode .phrase-card.step1 .phrase-actions { display: none; }
+.fr-mode .phrase-card.step1 .phrase-en { display: none; }
+.fr-mode .phrase-fr { display: none !important; }
+/* CONJUGAISON */
+.conj-card { border-radius: var(--radius); border: 0.5px solid var(--border); background: var(--surface); padding: 12px 14px; cursor: pointer; }
+.conj-card.open { border-color: var(--blue-mid); }
+.conj-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.conj-inf { font-size: 15px; font-weight: 600; color: var(--blue); }
+.conj-fr { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.conj-body { display: none; margin-top: 12px; cursor: default; }
+.conj-card.open .conj-body { display: block; }
+.conj-parts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.conj-part { background: var(--surface2); border-radius: 8px; padding: 6px 4px; text-align: center; }
+.conj-part small { display: block; font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+.conj-part span { font-size: 12px; font-weight: 600; color: var(--text); word-break: break-word; }
+.conj-row { display: flex; gap: 10px; padding: 9px 4px; border-top: 0.5px solid var(--border); cursor: pointer; }
+.conj-row:active { background: var(--surface2); }
+.conj-pron { width: 96px; flex-shrink: 0; color: var(--text3); font-size: 14px; }
+.conj-verb { font-size: 15px; font-weight: 600; color: var(--text); }
+.conj-note { font-size: 11px; color: var(--text3); font-style: italic; margin-bottom: 8px; }
 .phrase-word { font-size: 12px; font-weight: 600; color: var(--blue); margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.04em; }
 .phrase-en { font-size: 14px; color: var(--text); line-height: 1.4; display: none; }
 .phrase-fr { font-size: 13px; color: var(--green); margin-top: 6px; font-style: italic; display: none; }
@@ -494,6 +520,7 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
         <div class="stats-row">
           <div class="stat-chip"><strong id="phrase-count">0</strong> phrases</div>
           <div class="stat-chip" style="font-size:11px;color:var(--text3);">Appuyez pour révéler</div>
+          <button class="btn-outline" id="phrase-mode-btn" onclick="togglePhraseMode()" title="Voir d'abord le français pour deviner l'anglais" style="padding:4px 12px;font-size:12px;border-radius:6px;">🇫🇷 Français</button>
           <button class="btn-outline" onclick="collapseAllPhrases()" title="Revenir aux mots sans définition" style="padding:4px 12px;font-size:12px;border-radius:6px;">↺ Tout masquer</button>
         </div>
         <div class="phrase-list" id="phrase-grid"></div>
@@ -667,6 +694,25 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
     </div>
 
     <!-- TRADUCTEUR -->
+    <div class="section" id="s-conj">
+      <div class="sub-tabs" id="conj-tenses"></div>
+      <div id="conj-tense-hint" style="font-size:12px;color:var(--text3);margin:-4px 0 12px;line-height:1.4;"></div>
+      <div class="search-wrap">
+        <div class="search-field">
+          <input class="search-input" id="conj-search" placeholder="Chercher un verbe..." oninput="filterConj()" autocomplete="off">
+          <button class="search-clear" id="conj-search-clear" onclick="clearConjSearch()" title="Effacer la recherche">✕</button>
+        </div>
+      </div>
+      <div class="alpha-nav" id="conj-alpha"></div>
+      <div class="stats-row">
+        <div class="stat-chip"><strong id="conj-count">0</strong> verbes</div>
+        <div class="stat-chip" style="font-size:11px;color:var(--text3);">Touchez un verbe, puis une ligne pour l'écouter</div>
+        <button class="btn-outline" onclick="collapseAllConj()" style="padding:4px 12px;font-size:12px;border-radius:6px;">↺ Tout fermer</button>
+      </div>
+      <div class="phrase-list" id="conj-list"></div>
+      <div class="pagination" id="conj-pages"></div>
+    </div>
+
     <div class="section" id="s-dict">
 
       <!-- Mode tabs -->
@@ -726,6 +772,9 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
   <nav class="bottom-nav">
     <button class="nav-item active" onclick="goSection('vocab',this)">
       <span class="nav-icon">📖</span>Vocab
+    </button>
+    <button class="nav-item" onclick="goSection('conj',this)">
+      <span class="nav-icon">🧩</span>Conjugaison
     </button>
     <button class="nav-item" onclick="goSection('dict',this)">
       <span class="nav-icon">🌐</span>Traduire
@@ -1107,6 +1156,7 @@ function goSection(id, btn) {
   document.getElementById('s-'+id).classList.add('active');
   btn.classList.add('active');
   document.getElementById('main-scroll').scrollTop=0;
+  if(id==='conj') renderConj();
 }
 function goSub(sec, id, btn) {
   const map={vocab:['dico','pratique','pro','quiz'],oral:['ecoute','parler','dialogue'],ecrit:['lire','ecrire']};
@@ -1310,6 +1360,16 @@ function cyclePhrase(card) {
   }
 }
 
+let phraseFrMode = false;
+function togglePhraseMode() {
+  phraseFrMode = !phraseFrMode;
+  document.getElementById('phrase-grid').classList.toggle('fr-mode', phraseFrMode);
+  const b = document.getElementById('phrase-mode-btn');
+  b.style.background = phraseFrMode ? 'var(--blue)' : 'transparent';
+  b.style.color = phraseFrMode ? '#fff' : 'var(--text)';
+  document.querySelectorAll('#phrase-grid .phrase-card').forEach(card => card.classList.remove('step1', 'step2'));
+}
+
 function collapseAllPhrases() {
   document.querySelectorAll('#phrase-grid .phrase-card').forEach(card => card.classList.remove('step1', 'step2'));
   document.getElementById('main-scroll').scrollTop = 0;
@@ -1357,7 +1417,7 @@ async function loadPhraseSentenceTranslation(card) {
 
 function renderPhrases() {
   let d=phraseData;
-  if(phraseFilter) d=d.filter(e=>e.word.toLowerCase().includes(phraseFilter.toLowerCase())||e.en.toLowerCase().includes(phraseFilter.toLowerCase()));
+  if(phraseFilter) d=d.filter(e=>e.word.toLowerCase().includes(phraseFilter.toLowerCase())||e.en.toLowerCase().includes(phraseFilter.toLowerCase())||(e.fr||'').toLowerCase().includes(phraseFilter.toLowerCase()));
   if(phraseLetter==='VERBS'){
     d=d.filter(e=>isVerbWord(e.word));
     if(phraseVerbLetter!=='all') d=d.filter(e=>verbFirstLetter(e.word)===phraseVerbLetter);
@@ -1403,7 +1463,10 @@ function renderPhrases() {
     const fe = (e.fr||'').replace(/'/g,"\\'");
     return `<div class="phrase-card" data-idx="${globalIdx}" onclick="cyclePhrase(this)">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
-        <div class="phrase-word">${e.word}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="phrase-word-fr">${e.fr || '<em style="color:var(--text3);font-weight:400;">pas de traduction</em>'}</div>
+          <div class="phrase-word">${e.word}</div>
+        </div>
         <button class="sound-btn reveal-sound-btn" onclick="event.stopPropagation();speak('${we}','en')" title="Écouter" style="flex-shrink:0;">🔊</button>
         <div class="phrase-actions" style="gap:2px;flex-shrink:0;" onclick="event.stopPropagation()">
           <button class="sound-btn" onclick="speak('${ee}','en')" title="Écouter">🔊</button>
@@ -2265,6 +2328,262 @@ function openEditPhrase(idx, word, en, fr) {
 
 function closeEditModal() {
   document.getElementById('edit-modal').classList.remove('open');
+}
+
+// ── CONJUGAISON : moteur (anglais) ──
+const CONJ_IRREG_RAW = {
+  abide:['abided|abode','abided|abode'], arise:['arose','arisen'], awake:['awoke|awaked','awoken|awaked'],
+  bear:['bore','borne|born'], beat:['beat','beaten'], become:['became','become'], beget:['begot|begat','begotten'],
+  begin:['began','begun'], behold:['beheld','beheld'], bend:['bent','bent'], bereave:['bereaved|bereft','bereaved|bereft'],
+  beseech:['besought|beseeched','besought|beseeched'], bet:['bet','bet'], bid:['bid|bade','bid|bidden'],
+  bind:['bound','bound'], bite:['bit','bitten'], bleed:['bled','bled'], blow:['blew','blown'], break:['broke','broken'],
+  breed:['bred','bred'], bring:['brought','brought'], broadcast:['broadcast','broadcast'], build:['built','built'],
+  burn:['burnt|burned','burnt|burned'], burst:['burst','burst'], buy:['bought','bought'], cast:['cast','cast'],
+  catch:['caught','caught'], choose:['chose','chosen'], cling:['clung','clung'], come:['came','come'],
+  cost:['cost','cost'], creep:['crept','crept'], cut:['cut','cut'], deal:['dealt','dealt'], dig:['dug','dug'],
+  dive:['dived|dove','dived'], do:['did','done'], draw:['drew','drawn'], dream:['dreamt|dreamed','dreamt|dreamed'],
+  drink:['drank','drunk'], drive:['drove','driven'], dwell:['dwelt|dwelled','dwelt|dwelled'], eat:['ate','eaten'],
+  fall:['fell','fallen'], feed:['fed','fed'], feel:['felt','felt'], fight:['fought','fought'], find:['found','found'],
+  flee:['fled','fled'], fling:['flung','flung'], fly:['flew','flown'], forbid:['forbade|forbad','forbidden'],
+  forecast:['forecast|forecasted','forecast|forecasted'], forget:['forgot','forgotten'], forgive:['forgave','forgiven'],
+  forsake:['forsook','forsaken'], freeze:['froze','frozen'], get:['got','got|gotten'], give:['gave','given'],
+  go:['went','gone'], grind:['ground','ground'], grow:['grew','grown'], hang:['hung|hanged','hung|hanged'],
+  have:['had','had'], hear:['heard','heard'], heave:['heaved|hove','heaved|hove'], hew:['hewed','hewn|hewed'], hide:['hid','hidden'],
+  hit:['hit','hit'], hold:['held','held'], hurt:['hurt','hurt'], keep:['kept','kept'], kneel:['knelt|kneeled','knelt|kneeled'],
+  knit:['knitted|knit','knitted|knit'], know:['knew','known'], lay:['laid','laid'], lead:['led','led'],
+  lean:['leant|leaned','leant|leaned'], leap:['leapt|leaped','leapt|leaped'], learn:['learnt|learned','learnt|learned'],
+  leave:['left','left'], lend:['lent','lent'], let:['let','let'], lie:['lay','lain'], light:['lit|lighted','lit|lighted'],
+  lose:['lost','lost'], make:['made','made'], mean:['meant','meant'], meet:['met','met'], mistake:['mistook','mistaken'],
+  mow:['mowed','mown|mowed'], pay:['paid','paid'], prove:['proved','proved|proven'], put:['put','put'],
+  quit:['quit|quitted','quit|quitted'], read:['read','read'], rid:['rid','rid'], ride:['rode','ridden'],
+  ring:['rang','rung'], rise:['rose','risen'], run:['ran','run'], saw:['sawed','sawn|sawed'], say:['said','said'],
+  see:['saw','seen'], seek:['sought','sought'], sell:['sold','sold'], send:['sent','sent'], set:['set','set'],
+  sew:['sewed','sewn|sewed'], shake:['shook','shaken'], shear:['sheared','shorn|sheared'], shed:['shed','shed'],
+  shine:['shone|shined','shone|shined'], shoot:['shot','shot'], show:['showed','shown|showed'],
+  shrink:['shrank|shrunk','shrunk'], shut:['shut','shut'], sing:['sang','sung'], sink:['sank','sunk'], sit:['sat','sat'],
+  slay:['slew','slain'], sleep:['slept','slept'], slide:['slid','slid'], sling:['slung','slung'], slit:['slit','slit'],
+  smell:['smelt|smelled','smelt|smelled'], smite:['smote','smitten'], sow:['sowed','sown|sowed'], speak:['spoke','spoken'],
+  speed:['sped|speeded','sped|speeded'], spell:['spelt|spelled','spelt|spelled'], spend:['spent','spent'],
+  spill:['spilt|spilled','spilt|spilled'], spin:['spun','spun'], spit:['spat|spit','spat|spit'], split:['split','split'],
+  spoil:['spoilt|spoiled','spoilt|spoiled'], spread:['spread','spread'], spring:['sprang|sprung','sprung'],
+  stand:['stood','stood'], steal:['stole','stolen'], stick:['stuck','stuck'], sting:['stung','stung'],
+  stink:['stank|stunk','stunk'], strew:['strewed','strewn|strewed'], stride:['strode','stridden'],
+  strike:['struck','struck|stricken'], string:['strung','strung'], strive:['strove','striven'], swear:['swore','sworn'],
+  sweep:['swept','swept'], swell:['swelled','swollen|swelled'], swim:['swam','swum'], swing:['swung','swung'],
+  take:['took','taken'], teach:['taught','taught'], tear:['tore','torn'], tell:['told','told'], think:['thought','thought'],
+  thrive:['thrived|throve','thrived|thriven'], throw:['threw','thrown'], thrust:['thrust','thrust'],
+  tread:['trod','trodden|trod'], wake:['woke|waked','woken|waked'], waylay:['waylaid','waylaid'], wear:['wore','worn'],
+  weave:['wove','woven'], weep:['wept','wept'], wet:['wetted|wet','wetted|wet'], win:['won','won'],
+  wind:['wound','wound'], withdraw:['withdrew','withdrawn'], withhold:['withheld','withheld'],
+  withstand:['withstood','withstood'], wring:['wrung','wrung'], write:['wrote','written']
+};
+const CONJ_PREFIXES = ['under','over','with','fore','out','mis','up','un','re','be','for'];
+const CONJ_NOPREFIX = ['behave','belay','belie','relay'];
+const CONJ_ALIAS = { begat:'beget', bereve:'bereave', distord:'distort', drap:'drape', node:'nod', plea:'plead',
+  struck:'strike', lit:'light', schrug:'shrug', reharse:'rehearse', fallout:'fall out', holdout:'hold out' };
+const CONJ_DOUBLE = ['regret','admit','commit','omit','permit','submit','transmit','emit','remit','refer','prefer','confer','defer','infer','transfer',
+  'occur','recur','incur','concur','compel','expel','propel','repel','dispel','excel','control','patrol','equip','rebel','unwrap','entrap','annul',
+  'abhor','deter','demur','underpin','leapfrog','kidnap','handicap','worship','format','combat','quiz','instil','fulfil','appal',
+  'begin','beget','forget','forbid','offset'];
+const CONJ_DOUBLE_L = ['travel','cancel','label','level','model','marvel','signal','total','tunnel','quarrel','channel','counsel','fuel','duel','pedal','panel',
+  'rival','revel','dial','pummel','shovel','grovel','snivel','swivel','cudgel'];
+const CONJ_PICNIC = ['picnic','panic','mimic','traffic','frolic'];
+
+function conjSplitIrreg(s) { return s.split('|'); }
+
+function conjLookupIrreg(v) {
+  if (CONJ_IRREG_RAW[v]) { const r = CONJ_IRREG_RAW[v]; return { past: conjSplitIrreg(r[0]), pp: conjSplitIrreg(r[1]) }; }
+  if (CONJ_NOPREFIX.includes(v)) return null;
+  for (const p of CONJ_PREFIXES) {
+    if (v.startsWith(p) && v.length > p.length + 1) {
+      const rest = v.slice(p.length);
+      if (CONJ_IRREG_RAW[rest]) {
+        const r = CONJ_IRREG_RAW[rest];
+        return { past: conjSplitIrreg(r[0]).map(x => p + x), pp: conjSplitIrreg(r[1]).map(x => p + x) };
+      }
+    }
+  }
+  return null;
+}
+
+function conjCvc(w) { return /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(w.replace(/qu/g, 'q')); }
+function conjNeedsDouble(v) {
+  if (CONJ_DOUBLE.includes(v) || CONJ_DOUBLE_L.includes(v)) return true;
+  if (conjCvc(v)) return true;
+  // compose d'un verbe irregulier court (reset, upset, outrun, overrun, rerun, unbid...)
+  for (const p of CONJ_PREFIXES) {
+    if (v.startsWith(p) && v.length > p.length + 1) {
+      const stem = v.slice(p.length);
+      if (CONJ_IRREG_RAW[stem] && conjCvc(stem)) return true;
+    }
+  }
+  return false;
+}
+function conjDoubled(v) { return v === 'quiz' ? 'quizz' : v + v.slice(-1); }
+
+function conjIng(v) {
+  if (v === 'be') return 'being';
+  if (/ie$/.test(v)) return v.slice(0, -2) + 'ying';
+  if (/(ee|ye|oe)$/.test(v) || v === 'singe' || v === 'tinge') return v + 'ing';
+  if (/e$/.test(v)) return v.slice(0, -1) + 'ing';
+  if (CONJ_PICNIC.includes(v)) return v + 'king';
+  if (conjNeedsDouble(v)) return conjDoubled(v) + 'ing';
+  return v + 'ing';
+}
+function conjEd(v) {
+  if (/e$/.test(v)) return v + 'd';
+  if (/[^aeiou]y$/.test(v)) return v.slice(0, -1) + 'ied';
+  if (CONJ_PICNIC.includes(v)) return v + 'ked';
+  if (conjNeedsDouble(v)) return conjDoubled(v) + 'ed';
+  return v + 'ed';
+}
+function conjS3(v) {
+  if (v === 'have') return 'has';
+  if (v === 'quiz') return 'quizzes';
+  if (/(s|x|z|ch|sh)$/.test(v)) return v + 'es';
+  if (/[^aeiou]y$/.test(v)) return v.slice(0, -1) + 'ies';
+  if (/[^aeiou]o$/.test(v)) return v + 'es';
+  return v + 's';
+}
+
+function conjForms(v) {
+  v = v.toLowerCase();
+  if (v === 'be') return { inf: 'be', s3: 'is', ing: 'being', past: ['was', 'were'], pp: ['been'] };
+  const irr = conjLookupIrreg(v);
+  if (irr) return { inf: v, s3: conjS3(v), ing: conjIng(v), past: irr.past, pp: irr.pp };
+  const ed = conjEd(v);
+  return { inf: v, s3: conjS3(v), ing: conjIng(v), past: [ed], pp: [ed] };
+}
+
+const CONJ_PRON = ['I', 'you', 'he / she / it', 'we', 'you', 'they'];
+const CONJ_SPEAK = ['I', 'you', 'he', 'we', 'you', 'they'];
+
+const CONJ_TENSES = [
+  { id: 'presSimple', label: 'Present simple', hint: 'Habitudes, faits généraux — « He works every day. »' },
+  { id: 'presCont', label: 'Present continuous', hint: 'Action en cours maintenant — « He is working now. »' },
+  { id: 'pastSimple', label: 'Past simple', hint: 'Action terminée dans le passé — « He worked yesterday. »' },
+  { id: 'pastCont', label: 'Past continuous', hint: 'Action en cours dans le passé — « He was working at 8. »' },
+  { id: 'presPerf', label: 'Present perfect', hint: 'Passé relié au présent — « He has worked here for years. »' },
+  { id: 'presPerfCont', label: 'Present perfect continuous', hint: 'Durée jusqu\'à maintenant — « He has been working all day. »' },
+  { id: 'pastPerf', label: 'Past perfect', hint: 'Passé avant un autre passé — « He had worked before I came. »' },
+  { id: 'future', label: 'Future (will)', hint: 'Décision, prévision — « He will work tomorrow. »' },
+  { id: 'conditional', label: 'Conditional', hint: 'Hypothèse, politesse — « He would work if he could. »' }
+];
+
+function conjTenseForm(id, F, p) {
+  const bePres = ['am', 'are', 'is', 'are', 'are', 'are'][p];
+  const bePast = ['was', 'were', 'was', 'were', 'were', 'were'][p];
+  const havePres = p === 2 ? 'has' : 'have';
+  switch (id) {
+    case 'presSimple': return F.inf === 'be' ? bePres : (p === 2 ? F.s3 : F.inf);
+    case 'presCont': return bePres + ' ' + F.ing;
+    case 'pastSimple': return F.inf === 'be' ? bePast : F.past[0];
+    case 'pastCont': return bePast + ' ' + F.ing;
+    case 'presPerf': return havePres + ' ' + F.pp[0];
+    case 'presPerfCont': return havePres + ' been ' + F.ing;
+    case 'pastPerf': return 'had ' + F.pp[0];
+    case 'future': return 'will ' + F.inf;
+    case 'conditional': return 'would ' + F.inf;
+  }
+  return '';
+}
+
+// ── CONJUGAISON : interface ──
+let conjTense = localStorage.getItem('eng_conj_tense') || 'presSimple';
+let conjLetter = 'all', conjFilter = '', conjPage = 1;
+const conjOpen = new Set();
+
+function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+function getConjVerbs() {
+  const out = [], seen = new Set();
+  dicoData.forEach(e => {
+    if (!isVerbWord(e.word)) return;
+    const base = e.word.replace(/^to\s+/i, '').replace(/\(.*?\)/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (!base) return;
+    const parts = base.split(' ');
+    let verb = parts[0], rest = parts.slice(1).join(' '), alias = '';
+    if (CONJ_ALIAS[verb]) {
+      alias = CONJ_ALIAS[verb];
+      const ap = alias.split(' ');
+      verb = ap[0];
+      rest = [ap.slice(1).join(' '), rest].filter(Boolean).join(' ');
+    }
+    if (!/^[a-z][a-z'-]*$/.test(verb)) return;
+    const key = (verb + ' ' + rest).trim();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ key, verb, rest, alias, title: e.word.trim(), trans: e.trans || '', letter: verb[0].toUpperCase() });
+  });
+  out.sort((a, b) => a.key.localeCompare(b.key));
+  return out;
+}
+
+function conjCardHTML(v) {
+  const F = conjForms(v.verb);
+  const inf = (v.verb + (v.rest ? ' ' + v.rest : ''));
+  const rows = [0, 1, 2, 3, 4, 5].map(p => {
+    const form = conjTenseForm(conjTense, F, p) + (v.rest ? ' ' + v.rest : '');
+    const say = CONJ_SPEAK[p] + ' ' + form;
+    return `<div class="conj-row" data-t="${escHtml(say)}" onclick="event.stopPropagation();speak(this.dataset.t,'en')"><span class="conj-pron">${CONJ_PRON[p]}</span><span class="conj-verb">${escHtml(form)}</span></div>`;
+  }).join('');
+  const parts = [['Infinitif', F.inf], ['Prétérit', F.past.join(' / ')], ['Part. passé', F.pp.join(' / ')], ['-ing', F.ing]]
+    .map(([l, x]) => `<div class="conj-part"><small>${l}</small><span>${escHtml(x)}</span></div>`).join('');
+  const note = v.alias ? `<div class="conj-note">Conjugué d’après « to ${escHtml(v.alias)} » (orthographe corrigée)</div>` : '';
+  return `<div class="conj-card${conjOpen.has(v.key) ? ' open' : ''}" data-key="${escHtml(v.key)}" onclick="toggleConjCard(this)">
+    <div class="conj-head">
+      <div><div class="conj-inf">${escHtml(v.title)}</div><div class="conj-fr">${escHtml(v.trans)}</div></div>
+      <button class="sound-btn" data-t="to ${escHtml(inf)}" onclick="event.stopPropagation();speak(this.dataset.t,'en')" title="Écouter">🔊</button>
+    </div>
+    <div class="conj-body" onclick="event.stopPropagation()">
+      ${note}
+      <div class="conj-parts">${parts}</div>
+      ${rows}
+    </div>
+  </div>`;
+}
+
+function renderConj() {
+  const listEl = document.getElementById('conj-list');
+  if (!listEl) return;
+  document.getElementById('conj-tenses').innerHTML = CONJ_TENSES.map(t =>
+    `<button class="sub-tab${t.id === conjTense ? ' active' : ''}" onclick="setConjTense('${t.id}')">${t.label}</button>`).join('');
+  document.getElementById('conj-tense-hint').textContent = CONJ_TENSES.find(t => t.id === conjTense).hint;
+
+  const all = getConjVerbs();
+  const letters = ['all', ...new Set(all.map(v => v.letter))];
+  if (!letters.includes(conjLetter)) conjLetter = 'all';
+  document.getElementById('conj-alpha').innerHTML = letters.map(l =>
+    `<button class="alpha-btn${conjLetter === l ? ' active' : ''}" onclick="setConjLetter('${l}')">${l === 'all' ? 'Tous' : l}</button>`).join('');
+
+  let d = all;
+  if (conjFilter) { const q = conjFilter.toLowerCase(); d = d.filter(v => v.key.includes(q) || v.title.toLowerCase().includes(q) || v.trans.toLowerCase().includes(q)); }
+  if (conjLetter !== 'all') d = d.filter(v => v.letter === conjLetter);
+
+  const tp = Math.max(1, Math.ceil(d.length / PER));
+  conjPage = Math.min(conjPage, tp);
+  document.getElementById('conj-count').textContent = d.length;
+  listEl.innerHTML = d.slice((conjPage - 1) * PER, conjPage * PER).map(conjCardHTML).join('') ||
+    '<div style="color:var(--text3);font-size:13px;padding:14px 2px;">Aucun verbe trouvé.</div>';
+  renderPages('conj-pages', conjPage, tp, p => { conjPage = p; renderConj(); });
+}
+
+function setConjTense(id) { conjTense = id; localStorage.setItem('eng_conj_tense', id); renderConj(); }
+function setConjLetter(l) { conjLetter = l; conjPage = 1; renderConj(); }
+function filterConj() {
+  conjFilter = document.getElementById('conj-search').value.trim();
+  document.getElementById('conj-search-clear').classList.toggle('visible', conjFilter.length > 0);
+  conjPage = 1; renderConj();
+}
+function clearConjSearch() { const el = document.getElementById('conj-search'); el.value = ''; filterConj(); el.focus(); }
+function toggleConjCard(card) {
+  const open = card.classList.toggle('open');
+  const key = card.dataset.key;
+  if (open) conjOpen.add(key); else conjOpen.delete(key);
+}
+function collapseAllConj() {
+  conjOpen.clear();
+  document.querySelectorAll('#conj-list .conj-card').forEach(c => c.classList.remove('open'));
 }
 
 function wordKey(w) { return (w || '').trim().toLowerCase(); }
@@ -3732,6 +4051,7 @@ dicoPage = 1;
 const searchEl = document.getElementById('dico-search');
 if (searchEl) searchEl.value = '';
 renderDico();
+renderConj();
 // Clear after browser session restore — multiple passes to be safe
 function clearDicoSearch() {
   const s = document.getElementById('dico-search');
